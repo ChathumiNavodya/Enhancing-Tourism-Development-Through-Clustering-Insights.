@@ -1,0 +1,153 @@
+---
+title: "Clustering "
+output: html_notebook
+---
+
+Step 1: Load Required Libraries
+```{r}
+# Load libraries
+library(ggplot2)
+library(dplyr)
+library(cluster)
+library(factoextra)
+```
+
+
+Step 2: Load and Explore the Data set
+```{r}
+# Load data set from CSV file
+Travelling <- read.csv("E:\\2nd Year\\3rd Sem\\Data  Mining\\Assignment - 1\\tripadvisor_review.csv")
+```
+
+```{r}
+# View dataset structure
+str(Travelling)
+```
+
+```{r}
+# View first few rows
+head(Travelling)
+```
+
+```{r}
+names(Travelling)
+```
+
+```{r}
+# Check for missing values
+sum(is.na(Travelling))
+```
+
+```{r}
+# Check data set dimensions
+nrow(Travelling)
+ncol(Travelling)
+dim(Travelling)
+```
+
+
+Step 3: Select Numeric Columns & Normalize Data
+```{r}
+# Normalize only numeric columns
+Travelling_numeric <- Travelling %>% select(where(is.numeric))
+
+# Normalize the data (Min-Max Scaling)
+normalize <- function(x) {
+  return ((x - min(x)) / (max(x) - min(x)))
+}
+
+# Apply normalization to numeric columns
+Travelling_numeric <- as.data.frame(lapply(Travelling_numeric, normalize))
+
+# View summary after normalization
+summary(Travelling_numeric)
+
+```
+
+
+
+Step 4: Compute Scatter plots
+```{r}
+# Add back non-numeric columns if necessary
+Travelling_numeric$Cluster <- Travelling$Cluster
+# Scatter plot matrix to compare variables
+pairs(Travelling_numeric)
+```
+
+```{r}
+# Plot relationship between two feedback categories
+plot(Travelling_numeric$feedback_restaurants ~ Travelling_numeric$feedback_beaches, data = Travelling_numeric)
+```
+
+```{r}
+# Create scatter plot
+plot(Travelling_numeric$feedback_restaurants ~ Travelling_numeric$feedback_beaches, 
+     data = Travelling_numeric, 
+     xlab = "Feedback on Beaches", 
+     ylab = "Feedback on Restaurants", 
+     main = "Relationship between Feedback on Beaches and Restaurants")
+
+# Add text labels (assuming row names exist)
+text(Travelling_numeric$feedback_beaches, Travelling_numeric$feedback_restaurants, 
+     labels = rownames(Travelling), pos = 4, cex = 0.6)
+```
+
+
+Step 5: Compute Distance Matrix
+```{r}
+# Compute Euclidean distance
+distance <- dist(Travelling_numeric, method = "euclidean")
+# Print distance matrix
+print(distance, digits = 3)
+# Visualize Distance Matrix
+fviz_dist(distance)
+```
+
+
+
+Step 6: Determine the Optimal Number of Clusters
+```{r}
+#Using the Elbow Method
+set.seed(123)
+fviz_nbclust(Travelling_numeric, kmeans, method = "wss") +
+  labs(title = "Elbow Method for Optimal Clusters")
+```
+
+```{r}
+#Using the Silhouette Method
+fviz_nbclust(Travelling_numeric, kmeans, method = "silhouette") +
+  labs(title = "Silhouette Method for Optimal Clusters")
+```
+
+
+Step 7: Apply K-Means Clustering
+```{r}
+set.seed(123)
+optimal_clusters <- 3  # Change this based on the Elbow Method result
+km.fit <- kmeans(Travelling_numeric, centers = 3, nstart = 30)
+
+# Print cluster summary
+print(km.fit)
+```
+
+
+
+Step 8: Visualize K-Means Clusters
+```{r}
+# Visualize K-Means clusters
+fviz_cluster(km.fit, data = Travelling_numeric)
+```
+
+```{r}
+# Plot the clusters using clusplot
+clusplot(Travelling_numeric, km.fit$cluster, 
+         color = TRUE, shade = TRUE, lines = 0,
+         main = "K-Means Cluster Plot")
+```
+
+
+Step 9: Save the Clustered Data
+```{r}
+write.csv(Travelling, "tripadvisor_clustered_output.csv", row.names = FALSE)
+```
+
